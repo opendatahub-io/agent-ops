@@ -1,0 +1,22 @@
+# ODH images and OpenShift settings for the OpenShell 0.1.3 chart.
+gateway:
+  image:
+    registry: quay.io
+    repository: opendatahub/odh-openshell-gateway
+    tag: v0.1.3-rhaiv.3
+supervisor:
+  image:
+    registry: quay.io
+    repository: opendatahub/odh-openshell-supervisor
+    tag: v0.1.3-rhaiv.3
+sandboxRuntime:
+  image:
+    registry: quay.io
+    repository: opendatahub/odh-openshell-sandbox
+    tag: v0.1.3-rhaiv.3
+podSecurityContext: null
+securityContext:
+  runAsUser: null
+server:
+  auth:
+    allowUnauthenticatedUsers: false

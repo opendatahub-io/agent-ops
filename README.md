@@ -18,7 +18,7 @@ End-to-end guide for installing OpenShell with Helm, exposing the gateway throug
 
 ### [Running OpenShell sandboxes with Kata runtime on OpenShift](guides/openshell-with-osc.md)
 
-Configure OpenShell sandboxes to use a Kata-backed `RuntimeClass` in `sidecar` topology on OpenShift, then verify the VM isolation boundary and network policy enforcement.
+Run an OpenShell 0.1.3 sandbox with a Kata RuntimeClass on OpenShift, verify that the workload runs inside a VM, and test per-executable network policy.
 
 ### [Inference Routing with RHOAI](guides/inference-routing-rhoai.md)
 
