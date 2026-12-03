@@ -40,8 +40,21 @@ Adding a new product means adding an entry to `products.json` and running sync.
 - **RHDS downstream:** [red-hat-data-services/openshell](https://github.com/red-hat-data-services/openshell)
   is a separate source. Its workflow results are labeled separately from ODH.
 
+The Status tab shows when Quay last updated the E2E runner's `odh-stable` tag.
+When the tag's digest matches Konflux build metadata, the card links to its
+source commit and compares that commit with ODH `main` at sync time. If the image
+is behind, the card can link to a queued, running, or failed E2E build for the
+newer head of `main`.
+
 The Releases tab discovers `vX.Y.Z-rhaiv.N` tags from ODH midstream and checks
-the four core images in Quay. An NVIDIA upstream release alone does not create
+the four core images in Quay. The Documentation tab separately uses NVIDIA’s
+published documentation versions, refreshed with the status snapshot. Latest is
+the version NVIDIA labels as latest at sync time; Dev follows development builds.
+A page absent from a selected version is marked unavailable. If version metadata
+cannot be fetched, links still open the latest docs and NVIDIA’s own selector.
+If metadata is unavailable for an individual page, that page is marked
+accordingly while successfully fetched pages retain their version links.
+An NVIDIA upstream release alone does not create
 an ODH release entry. Published images, test-image availability, and independent
 CI runs do not prove that a particular image set passed deployment validation.
 The Releases tab offers pull commands for the highest versioned release when
@@ -69,13 +82,15 @@ python3 -m http.server 8787   # open http://localhost:8787
 
 ## Data sources
 
-Only public APIs — no credentials stored, no OAuth proxy, no private registries.
+Only public sources — no credentials stored, no OAuth proxy, no private registries.
 
+- **NVIDIA documentation**: published version-switcher metadata on the linked docs pages
 - **Quay tags**: `https://quay.io/api/v1/repository/{ns}/{name}/tag/`
 - **GitHub Actions**: workflow index + latest run per workflow
+- **OpenShell E2E runner build**: the public Quay attestation names the image digest and the Konflux check. Wayfinder matches the source revision and pipeline URL against the public GitHub check before linking to it.
 - **GitHub token**: `gh auth token` (optional, raises rate limit)
 
-`quay.io/rhoai` and Konflux data stay off this site until those results are public.
+`quay.io/rhoai` and private Konflux data stay off this site.
 
 ## Adding a product
 
