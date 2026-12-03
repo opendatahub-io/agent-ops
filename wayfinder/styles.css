@@ -1216,6 +1216,7 @@ a.e2e-build-badge:focus-visible { text-decoration: underline; }
 @media (max-width: 768px) {
   .sidebar { transform: translateX(-100%); }
   .sidebar.open { transform: translateX(0); }
+  .sidebar.open ~ .content .menu-toggle { z-index: 0; }
   .content { margin-left: 0; }
   .menu-toggle { display: block; }
   .content-inner { padding: 3.5rem 1rem 3rem; }
