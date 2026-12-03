@@ -63,7 +63,7 @@ function descendants(node) { return node.children.flatMap(child => [child, ...de
 
 async function boot({ status = { products: [] }, catalogData = catalog, statusFailure, catalogFailure, statusGate } = {}) {
   const roots = Object.fromEntries(
-    ["product-nav", "sync-time", "content-inner", "sidebar", "menu-toggle"].map(id => {
+    ["product-nav", "sync-time", "content-inner", "sidebar", "menu-toggle", "sidebar-brand-icon"].map(id => {
       const node = new Element("div");
       node.id = id;
       return [id, node];

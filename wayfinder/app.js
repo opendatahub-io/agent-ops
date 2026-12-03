@@ -370,6 +370,7 @@ const syncEl = document.getElementById("sync-time");
 const contentInner = document.getElementById("content-inner");
 const sidebar = document.getElementById("sidebar");
 const toggle = document.getElementById("menu-toggle");
+const brandIcon = document.getElementById("sidebar-brand-icon");
 let activeKey = null;
 let activeTab = null;
 let updateQuickNav = null;
@@ -378,11 +379,19 @@ const selectedCIRepositories = new Map();
 window.addEventListener("scroll", () => updateQuickNav?.(), { passive: true });
 window.addEventListener("resize", () => updateQuickNav?.(true));
 window.addEventListener("click", event => {
+  if (window.innerWidth <= 768 && sidebar.classList.contains("open")
+    && !sidebar.contains(event.target) && !toggle.contains(event.target)) {
+    sidebar.classList.remove("open");
+    event.stopPropagation();
+  }
   const filter = document.getElementById("release-filter");
   if (filter?.open && !event.composedPath().includes(filter)) filter.open = false;
 }, { capture: true });
 
 toggle.addEventListener("click", () => sidebar.classList.toggle("open"));
+brandIcon.addEventListener("click", () => {
+  if (window.innerWidth <= 768) sidebar.classList.remove("open");
+});
 
 function buildNav() {
   const products = catalog?.products || [];
