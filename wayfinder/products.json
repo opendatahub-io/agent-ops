@@ -23,11 +23,13 @@
         { "title": "OpenShell + Dashboard installer", "detail": "Helm-based installation on OpenShift. Installs the gateway and dashboard; review its configuration and prerequisites.", "url": "https://github.com/opendatahub-io/openshell/tree/main/deploy/rhoai", "group": "Midstream/downstream reference" },
         { "title": "ODH E2E configuration", "detail": "OpenShift e2e test values and entrypoint scripts used by the Konflux e2e pipeline.", "url": "https://github.com/opendatahub-io/openshell/tree/main/odh", "group": "Midstream/downstream reference" },
         { "title": "OpenShell Dashboard", "detail": "Web UI for managing workspaces, sandboxes, and gateway health.", "url": "https://github.com/opendatahub-io/openshell-dashboard", "group": "Midstream/downstream reference" },
+        { "title": "OpenShell Console Helm chart", "detail": "Install and configure the dashboard using its console chart.", "url": "https://github.com/opendatahub-io/openshell-dashboard/tree/main/deploy/helm/console", "group": "Midstream/downstream reference" },
         { "title": "RHDS downstream source", "detail": "Red Hat Data Services downstream source. The public images on this page come from ODH midstream.", "url": "https://github.com/red-hat-data-services/openshell", "group": "Midstream/downstream reference" }
       ],
       "downloads": [
         { "title": "OpenShift walkthrough", "callout": "Start Here", "detail": "Install OpenShell and run your first sandboxed agent with the guide’s pinned versions.", "requirements": "Isolated OpenShift test cluster (validated on 4.19.55), cluster admin access, oc, Helm, Agent Sandbox, dynamic storage, and inference provider credentials.", "url": "https://github.com/opendatahub-io/agent-ops/blob/main/guides/getting-started-openshell-openshift.md" },
         { "title": "OpenShell + Dashboard installer", "detail": "Helm-based installation on OpenShift. Prepare the configuration, exact chart versions, image digests, and OIDC prerequisites described in the guide.", "url": "https://github.com/opendatahub-io/openshell/tree/main/deploy/rhoai", "value": "uv run --script --python 3.12 deploy/rhoai/install.py --config config.json" },
+        { "title": "OpenShell Console", "detail": "Install the OpenShell dashboard with its console Helm chart. Review the gateway connection, authentication, and OpenShift prerequisites in the chart documentation.", "url": "https://github.com/opendatahub-io/openshell-dashboard/tree/main/deploy/helm/console" },
         { "title": "Pull gateway image", "detail": "Pull the gateway image directly from the public ODH registry.", "value": "podman pull quay.io/opendatahub/odh-openshell-gateway:odh-stable" },
         { "title": "Pull all images", "detail": "Pull all four core OpenShell images from the ODH registry.", "value": "for img in gateway supervisor sandbox cli; do podman pull quay.io/opendatahub/odh-openshell-${img}:odh-stable; done" },
         { "title": "Python SDK", "detail": "Connect applications to an OpenShell gateway. Requires uv.", "value": "uv add openshell" }
@@ -57,6 +59,27 @@
         { "repo": "red-hat-data-services/openshell", "name": "Dependency Review" },
         { "repo": "red-hat-data-services/openshell", "name": "Workflow Security Reports" },
         { "repo": "red-hat-data-services/openshell", "name": "CodeQL" }
+      ]
+    },
+    {
+      "key": "oce",
+      "name": "OpenClaw Enterprise",
+      "tagline": "Deploy OpenClaw Enterprise (OCE) on OpenShift",
+      "description": "OpenClaw Enterprise provides a control plane for managing OpenClaw agents with OpenShell. Explore public AIPCC controller and runtime images, then follow the development deployment guide for OpenShift. Image availability does not establish production qualification or compatibility between independently updated latest tags.",
+      "source": "https://github.com/red-hat-data-services/openclaw-enterprise",
+      "sourceLabel": "OCE source",
+      "docs": [
+        { "title": "OCE deployment on OpenShift", "detail": "Follow the development deployment profile, prerequisites, Helm installation, and image compatibility checks.", "url": "https://github.com/red-hat-data-services/openclaw-enterprise/tree/main/deploy/rhoai", "group": "OCE reference" },
+        { "title": "OCE Helm chart", "detail": "Control-plane installation and configuration reference.", "url": "https://github.com/red-hat-data-services/openclaw-enterprise/tree/main/deploy/helm/openclaw-enterprise", "group": "OCE reference" }
+      ],
+      "downloads": [
+        { "title": "OCE OpenShift installation guide", "callout": "Start Here", "detail": "Deploy OCE using its Helm chart and OpenShift deployment assets. Follow the guide to resolve matching images to immutable digests before installation.", "requirements": "An isolated development cluster and the OpenShift version, operators, storage, tools, and access specified in the guide.", "url": "https://github.com/red-hat-data-services/openclaw-enterprise/tree/main/deploy/rhoai" },
+        { "title": "Pull OCE controller", "detail": "Inspect the latest public controller image; use the installation guide to select a compatible deployment pair.", "value": "podman pull quay.io/aipcc/base-images/agentic/oce-controller:latest" },
+        { "title": "Pull OCE runtime", "detail": "Inspect the latest public OpenClaw runtime image; use the installation guide to select a compatible deployment pair.", "value": "podman pull quay.io/aipcc/base-images/agentic/oce-runtime:latest" }
+      ],
+      "images": [
+        { "name": "OCE Controller", "role": "OpenClaw Enterprise control plane.", "repository": "quay.io/aipcc/base-images/agentic/oce-controller", "pullTag": "latest" },
+        { "name": "OCE Runtime", "role": "OpenClaw agent runtime managed by OCE.", "repository": "quay.io/aipcc/base-images/agentic/oce-runtime", "pullTag": "latest" }
       ]
     }
   ]

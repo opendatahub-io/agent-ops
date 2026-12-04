@@ -126,6 +126,29 @@ test("Get started and the first install card open the Agent Ops guide", async ()
   assert.equal(roots["content-inner"].textContent.includes("undefined"), false);
 });
 
+test("OCE navigation renders its guides and images without OpenShell status or releases", async () => {
+  const { roots, document } = await boot();
+  descendants(roots["product-nav"]).find(n => n.dataset.key === "oce").listeners.click({ preventDefault() {} });
+  const nodes = descendants(roots["content-inner"]);
+  assert.deepEqual(nodes.filter(n => n.dataset.tab).map(n => n.dataset.tab), ["install", "images", "docs"]);
+  assert.match(document.getElementById("tab-pane").textContent, /OCE OpenShift installation guide/);
+  assert.match(nodes.find(n => n.textContent === "Get started →").href, /openclaw-enterprise\/tree\/main\/deploy\/rhoai$/);
+  document.getElementById("tab-images").listeners.click();
+  assert.match(document.getElementById("tab-pane").textContent, /oce-controller:latest/);
+  assert.match(document.getElementById("tab-pane").textContent, /oce-runtime:latest/);
+  document.getElementById("tab-docs").listeners.click();
+  assert.match(document.getElementById("tab-pane").textContent, /OCE Helm chart/);
+  assert.doesNotMatch(document.getElementById("tab-pane").textContent, /undefined/);
+});
+
+test("OpenShell Console install and docs link to the existing dashboard chart", async () => {
+  const { roots, document } = await boot();
+  const chart = "https://github.com/opendatahub-io/openshell-dashboard/tree/main/deploy/helm/console";
+  assert.ok(descendants(roots["content-inner"]).some(n => n.tagName === "a" && n.href === chart));
+  document.getElementById("tab-docs").listeners.click();
+  assert.ok(descendants(document.getElementById("tab-pane")).some(n => n.tagName === "a" && n.href === chart));
+});
+
 for (const failure of [false, true]) {
   test(`catalog and tabs work before status ${failure ? "fails" : "loads"}`, async () => {
     let resolve, reject;
