@@ -10,6 +10,7 @@
       "releaseRepo": "opendatahub-io/openshell",
       "docs": [
         { "title": "Getting started on OpenShift", "detail": "Install OpenShell, connect the CLI, configure a provider, and run an agent on an experimental test cluster.", "url": "https://github.com/opendatahub-io/agent-ops/blob/main/guides/getting-started-openshell-openshift.md", "group": "Agent Ops guides" },
+        { "title": "Agent identity on OpenShift", "detail": "Replace gateway mTLS with OIDC login through Keycloak, then register per-sandbox SPIFFE identities with SPIRE.", "url": "https://github.com/opendatahub-io/agent-ops/blob/main/guides/agent-identity-openshift.md", "group": "Agent Ops guides" },
         { "title": "Kata sandbox guide", "detail": "Configure a Kata-backed RuntimeClass and verify VM isolation and network policy enforcement on OpenShift.", "url": "https://github.com/opendatahub-io/agent-ops/blob/main/guides/openshell-with-osc.md", "group": "Agent Ops guides" },
         { "title": "Inference routing with RHOAI", "detail": "Route sandbox inference to a RHOAI-served model without exposing provider credentials to the sandbox.", "url": "https://github.com/opendatahub-io/agent-ops/blob/main/guides/inference-routing-rhoai.md", "group": "Agent Ops guides" },
         { "title": "MLflow tracing demo", "detail": "Capture traces from agents running in OpenShell sandboxes and send them to MLflow on RHOAI.", "url": "https://github.com/opendatahub-io/agent-ops/blob/main/demos/mlflow-openshell-tracing/README.md", "group": "Agent Ops guides" },
