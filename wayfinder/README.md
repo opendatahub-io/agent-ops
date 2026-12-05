@@ -6,7 +6,7 @@ GitHub Actions, install commands, and documentation links.
 
 Hosted from `opendatahub-io/agent-ops` at
 <https://opendatahub-io.github.io/agent-ops/wayfinder/>. The initial catalog covers
-OpenShell; the catalog format supports additional products.
+OpenShell and OpenClaw Enterprise (OCE); the catalog format supports additional products.
 
 ## Deployment and refresh
 
@@ -61,6 +61,19 @@ The Releases tab offers pull commands for the highest versioned release when
 all its core images are available. If that release is incomplete, it shows the
 missing images instead of silently choosing an older release. `odh-stable`
 continues to track builds independently of these version tags.
+
+## OCE and OpenShell Console
+
+OCE has its own project page with public AIPCC `oce-controller` and `oce-runtime`
+images and links to the OCE Helm chart and OpenShift development deployment guide.
+The `latest` tags move independently; follow the guide's image resolution and
+compatibility checks and deploy immutable digests. Published images do not prove
+production qualification. Projects without configured workflows or a release
+repository omit the Status or Releases tab respectively.
+
+The OpenShell page retains the existing Dashboard image and adds a standalone
+Console install card and documentation link. Console is the Helm chart name in
+`opendatahub-io/openshell-dashboard`, rather than a separate image.
 
 ## Quick start
 
