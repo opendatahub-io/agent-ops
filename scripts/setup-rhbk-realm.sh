@@ -38,8 +38,11 @@ new_token() {
 }
 
 KCODE=''
+KBODY=''
 kc_call() {
-    # kc_call METHOD PATH [JSON] — prints the response body and sets KCODE.
+    # kc_call METHOD PATH [JSON] — sets KBODY to the response body and KCODE
+    # to the status. Both are globals rather than stdout so that callers can
+    # check the status; a $(...) capture would lose it to the subshell.
     # Retries once with a fresh admin token on 401.
     local method=$1 path=$2 data=${3:-} out attempt
     for attempt in 1 2; do
@@ -53,7 +56,7 @@ kc_call() {
         fi
         KCODE=${out##*$'\n'}
         if [[ "$KCODE" != 401 ]]; then
-            printf '%s' "${out%$'\n'*}"
+            KBODY=${out%$'\n'*}
             return 0
         fi
         new_token
@@ -64,7 +67,7 @@ kc_call() {
 create() {
     # create PATH WHAT JSON — POST JSON, tolerating 409 already-exists.
     local path=$1 what=$2 json=$3
-    kc_call POST "$path" "$json" >/dev/null
+    kc_call POST "$path" "$json"
     case "$KCODE" in 201|204|409) return 0 ;; esac
     fail "Creating ${what} failed: HTTP ${KCODE}."
 }
@@ -105,12 +108,18 @@ create "/realms/${REALM}/users" 'the openshell-test user' "$TEST_USER"
 
 # exact=true: the default username filter is a substring match, so without it
 # an account like admin-openshell-test can sort first and take the admin role.
-USER_ID=$(kc_call GET "/realms/${REALM}/users?username=openshell-test&exact=true" \
-    | jq -r '[.[] | select(.username == "openshell-test")] | if length == 1 then .[0].id else "" end')
+kc_call GET "/realms/${REALM}/users?username=openshell-test&exact=true"
+[[ "$KCODE" == 200 ]] || fail "Looking up the openshell-test user failed: HTTP ${KCODE}."
+USER_ID=$(jq -r '[.[] | select(.username == "openshell-test")] | if length == 1 then .[0].id else "" end' <<<"$KBODY")
 [[ -n "$USER_ID" && "$USER_ID" != null ]] || fail 'Could not look up exactly one openshell-test user.'
 
-ROLES=$(kc_call GET "/realms/${REALM}/roles" \
-    | jq '[.[] | select(.name == "openshell-user" or .name == "openshell-admin")]')
+# Posting an empty array succeeds without granting anything, so require both
+# roles in the response before mapping them.
+kc_call GET "/realms/${REALM}/roles"
+[[ "$KCODE" == 200 ]] || fail "Listing the realm roles failed: HTTP ${KCODE}."
+ROLES=$(jq '[.[] | select(.name == "openshell-user" or .name == "openshell-admin")]' <<<"$KBODY")
+[[ "$(jq length <<<"$ROLES")" == 2 ]] \
+    || fail 'Role lookup did not return both openshell-user and openshell-admin.'
 create "/realms/${REALM}/users/${USER_ID}/role-mappings/realm" 'the role mappings' "$ROLES"
 
 curl -s --fail "${KC_URL}/realms/${REALM}/.well-known/openid-configuration" >/dev/null \

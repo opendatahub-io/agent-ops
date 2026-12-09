@@ -223,7 +223,7 @@ openshell workspace member add --workspace 'default' \
 
 ## Install SPIRE and the CSI driver
 
-Skip this section if SPIRE already runs on the cluster.
+Skip this section if SPIRE already runs on the cluster. The next section reads what it needs off the running install either way.
 
 ```shell
 helm repo add spiffe https://spiffe.github.io/helm-charts-hardened
@@ -252,6 +252,24 @@ Expect the server, agents, CSI driver, and OIDC discovery provider Running. The 
 
 ## Register the supervisor identities
 
+The registration and the verification later on need the controller class, the trust domain, and the server pod name. On an install of your own these differ from the ones the previous section creates, so read all three off the cluster instead of assuming them:
+
+```shell
+export SPIRE_SERVER_POD=$(oc -n "$SPIRE_NAMESPACE" get pods \
+  -l app.kubernetes.io/component=server -o jsonpath='{.items[0].metadata.name}')
+export SPIRE_CLASS=$(oc get clusterspiffeids.spire.spiffe.io \
+  -l app.kubernetes.io/managed-by=Helm -o jsonpath='{.items[0].spec.className}')
+
+SPIRE_SERVER_CM=$(oc -n "$SPIRE_NAMESPACE" get pod "$SPIRE_SERVER_POD" \
+  -o jsonpath='{.spec.volumes[?(@.name=="spire-config")].configMap.name}')
+export SPIRE_TRUST_DOMAIN=$(oc -n "$SPIRE_NAMESPACE" get cm "$SPIRE_SERVER_CM" \
+  -o jsonpath='{.data.server\.conf}' | jq -r .server.trust_domain)
+
+echo "$SPIRE_CLASS $SPIRE_TRUST_DOMAIN $SPIRE_SERVER_POD"
+```
+
+The class comes from the registrations the chart created, because that is the one the controller-manager reconciles. The label selector matters: it keeps the lookup off the `openshell-sandboxes` registration below, which sorts first and would otherwise feed a wrong class straight back to you on a second run. Following this guide, the echo prints `spire-spire openshell.local spire-server-0`. If `SPIRE_CLASS` comes back empty, the chart installed no registrations of its own and you need the class from its values.
+
 This registration picks out supervisor pods by their `openshell.ai/boundary-role=supervisor` and `openshell.ai/managed-by=openshell` labels, and gives each a SPIFFE ID of the form `spiffe://<trust-domain>/openshell/sandbox/<namespace>.<pod-name>.<sandbox-id>`. If your install labels supervisors differently, match the selector to what `oc -n "$OPENSHELL_NAMESPACE" get pods --show-labels` shows for a running sandbox.
 
 Namespace and pod name come from the pod itself; only the sandbox ID comes from a label. An ID built from the sandbox ID alone would be spoofable, since any pod copying the `openshell.ai/sandbox-id` label would get the same identity. The pod name binds it to one real pod.
@@ -263,7 +281,7 @@ kind: ClusterSPIFFEID
 metadata:
   name: openshell-sandboxes
 spec:
-  className: spire-spire
+  className: ${SPIRE_CLASS}
   namespaceSelector:
     matchLabels:
       kubernetes.io/metadata.name: ${OPENSHELL_NAMESPACE}
@@ -277,11 +295,11 @@ spec:
 EOF
 ```
 
-`className: spire-spire` is required. The chart's controller-manager only reconciles registrations carrying that class and silently ignores the resource without it.
+The `className` is required and must be the one your controller-manager watches. It only reconciles registrations carrying that class and silently ignores the resource without it.
 
 `ttl` takes effect, but `jwtTTL` may not: the created entry can still report `JWT-SVID TTL: default`. If JWT-SVID requests fail with `PermissionDenied: no identity issued`, check the entry's JWT TTL first.
 
-Keep the selector narrow; a broad one issues identities to pods you did not intend. A selector that is wrong fails quietly, because the chart installs a fallback registration, `spire-spire-default`, that catches any pod `openshell-sandboxes` misses and gives it a service-account identity shaped like `spiffe://<trust-domain>/ns/<namespace>/sa/<service-account>`. So if `entry show` answers with a `sa/`-shaped SPIFFE ID for a supervisor, compare its labels against the selector above.
+Keep the selector narrow; a broad one issues identities to pods you did not intend. A selector that is wrong fails quietly, because the chart installs a fallback registration named after the class, `spire-spire-default` here, that catches any pod `openshell-sandboxes` misses and gives it a service-account identity shaped like `spiffe://<trust-domain>/ns/<namespace>/sa/<service-account>`. So if `entry show` answers with a `sa/`-shaped SPIFFE ID for a supervisor, compare its labels against the selector above.
 
 ## Enable the SPIFFE mount on the gateway
 
@@ -345,9 +363,9 @@ And the SPIRE server should hold a registration for that pod, with a `k8s:pod-ui
 SANDBOX_ID=$(oc -n "$OPENSHELL_NAMESPACE" get pod "$SUPERVISOR_POD" \
   -o jsonpath='{.metadata.labels.openshell\.ai/sandbox-id}')
 
-oc -n "$SPIRE_NAMESPACE" exec spire-server-0 -c spire-server -- \
+oc -n "$SPIRE_NAMESPACE" exec "$SPIRE_SERVER_POD" -c spire-server -- \
   /opt/spire/bin/spire-server entry show \
-  -spiffeID "spiffe://openshell.local/openshell/sandbox/${OPENSHELL_NAMESPACE}.${SUPERVISOR_POD}.${SANDBOX_ID}"
+  -spiffeID "spiffe://${SPIRE_TRUST_DOMAIN}/openshell/sandbox/${OPENSHELL_NAMESPACE}.${SUPERVISOR_POD}.${SANDBOX_ID}"
 
 oc -n "$OPENSHELL_NAMESPACE" get pod "$SUPERVISOR_POD" -o jsonpath='{.metadata.uid}{"\n"}'
 ```
