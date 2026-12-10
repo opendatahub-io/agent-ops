@@ -15,9 +15,9 @@ Sandbox workload
   └─ SPIRE Workload API → JWT-SVID → token exchange → short-lived provider token
 ```
 
-Any OIDC issuer works if it advertises S256 PKCE and signs tokens with RS256, which is all the gateway accepts. The examples use the Red Hat build of Keycloak (RHBK). The cluster's own OAuth server does not qualify: the Kubernetes OIDC discovery document has no token endpoint.
+Any OIDC issuer works if it advertises S256 PKCE and signs tokens with an algorithm the gateway verifies: chart `0.1.7` takes RS256, RS384, RS512, PS256, PS384, PS512, ES256, ES384 and EdDSA, with the keys published in the issuer's JWKS. The examples here use RS256 with the Red Hat build of Keycloak (RHBK). The cluster's own OAuth server does not qualify: the Kubernetes OIDC discovery document has no token endpoint.
 
-That last hop, trading a JWT-SVID for a short-lived provider token, is not in a released OpenShell version yet. So this guide goes as far as it can today: registering the identities and proving the Workload API reaches the sandbox.
+Upstream OpenShell 0.1.7 documents that last hop, trading a JWT-SVID for a short-lived provider token, as a [dynamic token grant](https://docs.nvidia.com/openshell/v0.1.7/how-it-works/providers/profiles). It is not covered here because it has not been exercised on the ODH runtime build `v0.1.7-rhaiv.0` this guide pins. So the guide goes as far as it verifies: registering the identities and proving the Workload API reaches the sandbox.
 
 ## Prerequisites
 
@@ -137,7 +137,7 @@ That Route uses the cluster's default ingress certificate. A publicly signed one
 >   -o jsonpath='{.data.ca-bundle\.crt}' > "$INGRESS_CA"
 > ```
 >
-> Then prefix the commands that reach Keycloak with it: `CURL_CA_BUNDLE="$INGRESS_CA"` on `setup-rhbk-realm.sh`, `SSL_CERT_FILE="$INGRESS_CA"` on `openshell gateway add` and `gateway login`. A prefix rather than an export, which costs the shell its usual trust store and breaks the `helm upgrade` from `ghcr.io`. Without it the helper stops at `Could not get an admin token from the master realm`, which is `curl -s` hiding the TLS error underneath.
+> Then prefix the commands that reach Keycloak with it: `CURL_CA_BUNDLE="$INGRESS_CA"` on `setup-rhbk-realm.sh`, `SSL_CERT_FILE="$INGRESS_CA"` on `openshell gateway add` and `gateway login`. A prefix rather than an export, which costs the shell its usual trust store and breaks the `helm upgrade` from `ghcr.io`. Without it the helper stops at `Could not reach https://<rhbk-host>` followed by curl's TLS error, usually `self-signed certificate in certificate chain`.
 
 ## Create the realm and client
 
@@ -291,13 +291,11 @@ spec:
       openshell.ai/managed-by: openshell
   spiffeIDTemplate: 'spiffe://{{ .TrustDomain }}/openshell/sandbox/{{ .PodMeta.Namespace }}.{{ .PodMeta.Name }}.{{ index .PodMeta.Labels "openshell.ai/sandbox-id" }}'
   ttl: 5m
-  jwtTTL: 5m
+  jwtTtl: 5m
 EOF
 ```
 
 The `className` is required and must be the one your controller-manager watches. It only reconciles registrations carrying that class and silently ignores the resource without it.
-
-`ttl` takes effect, but `jwtTTL` may not: the created entry can still report `JWT-SVID TTL: default`. If JWT-SVID requests fail with `PermissionDenied: no identity issued`, check the entry's JWT TTL first.
 
 Keep the selector narrow; a broad one issues identities to pods you did not intend. A selector that is wrong fails quietly, because the chart installs a fallback registration named after the class, `spire-spire-default` here, that catches any pod `openshell-sandboxes` misses and gives it a service-account identity shaped like `spiffe://<trust-domain>/ns/<namespace>/sa/<service-account>`. So if `entry show` answers with a `sa/`-shaped SPIFFE ID for a supervisor, compare its labels against the selector above.
 

@@ -31,10 +31,15 @@ KC_PASS=$(oc get secret rhbk-initial-admin -n "$RHBK_NAMESPACE" -o jsonpath='{.d
 [[ -n "$KC_PASS" ]] || fail "No rhbk-initial-admin secret in namespace ${RHBK_NAMESPACE}; is the Keycloak instance running?"
 
 new_token() {
-    KC_TOKEN=$(curl -s "${KC_URL}/realms/master/protocol/openid-connect/token" \
-        -d "client_id=admin-cli&grant_type=password&username=temp-admin&password=${KC_PASS}" \
-        | jq -r .access_token)
-    [[ -n "$KC_TOKEN" && "$KC_TOKEN" != null ]] || fail 'Could not get an admin token from the master realm.'
+    # curl's own failures (connection refused, TLS) are kept and reported:
+    # -s alone would swallow the message and set -e would exit before the
+    # fail below, leaving the run with no explanation at all.
+    local body
+    body=$(curl -sS "${KC_URL}/realms/master/protocol/openid-connect/token" \
+        -d "client_id=admin-cli&grant_type=password&username=temp-admin&password=${KC_PASS}" 2>&1) \
+        || fail "Could not reach ${KC_URL}: ${body}"
+    KC_TOKEN=$(jq -r '.access_token // empty' <<<"$body" 2>/dev/null || true)
+    [[ -n "$KC_TOKEN" ]] || fail 'Could not get an admin token from the master realm.'
 }
 
 KCODE=''
