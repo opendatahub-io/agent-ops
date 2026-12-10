@@ -20,6 +20,10 @@ End-to-end guide for installing OpenShell with Helm, exposing the gateway throug
 
 Approve a Kata RuntimeClass for OpenShell workloads, inspect the guest VM and verify binary-aware network policy on OpenShift.
 
+### [Agent identity with OpenShell on OpenShift](guides/agent-identity-openshift.md)
+
+Continuation of the getting-started guide: OIDC login for users (Red Hat build of Keycloak as the example issuer) and SPIFFE/SPIRE workload identity for sandboxes.
+
 ### [Use an RHOAI model from an OpenShell sandbox](guides/inference-routing-rhoai.md)
 
 Call a token-authenticated RHOAI model through its native OpenAI-compatible endpoint, with provider profiles controlling access and supervisor-side credential injection.

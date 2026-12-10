@@ -132,8 +132,7 @@ Use external PostgreSQL database when you need multi-replica gateways or a datab
 To test OpenShell with PostgreSQL for **testing purposes**, apply the following manifest. It creates a `Secret` with the database credentials and connection URI, a `PVC` for data persistence, a single-replica PostgreSQL `Deployment`, and a `Service` in the selected OpenShell namespace:
 
 ```shell
-sed "s/namespace: openshell/namespace: ${OPENSHELL_NAMESPACE}/g" \
-  common/postgresql.yaml | oc apply -f -
+oc apply -n "$OPENSHELL_NAMESPACE" -f common/postgresql.yaml
 oc rollout status deployment/postgresql -n "$OPENSHELL_NAMESPACE" --timeout=180s
 ```
 
