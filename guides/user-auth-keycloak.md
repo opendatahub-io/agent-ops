@@ -65,7 +65,7 @@ Both OpenShell deployments trust the same Keycloak realm issuer, but each gatewa
 
 Gateway A accepts only tokens containing `openshell-api-a` in `aud` and `users-a` or `administrators-a` below `resource_access.openshell-api-a.roles`. Gateway B applies the corresponding B checks. A user who discovers the other gateway hostname still cannot reuse a token from the wrong namespace.
 
-OpenShell OIDC RBAC controls API methods. Provider and sandbox records remain gateway-wide resources rather than per-subject records, so separate gateways and namespaces are still required when A and B must be isolated.
+OpenShell OIDC RBAC controls API methods. Providers and sandboxes belong to a workspace, not to a user: every authorized member of the workspace shares them, and members of other workspaces do not see them. Platform administrators see every workspace. For tenants that must not share a platform administrator or a gateway, such as A and B here, separate gateways and namespaces are still required.
 
 ## Identity and application inventory
 
@@ -205,7 +205,7 @@ The `sub` value is the user's ID in the Keycloak console; Step 12 uses it.
 
 ### Step 8: Prepare the installer
 
-The gateway and the dashboard are installed by the OpenShell installer for OpenShift, `deploy/rhoai/install.py` in [`opendatahub-io/openshell`](https://github.com/opendatahub-io/openshell). One run installs two Helm releases into one namespace: `openshell` (the gateway) and `openshell-dashboard` (the dashboard behind oauth2-proxy). It creates the namespace when it is missing, a passthrough `Route` for the gateway, an edge `Route` for the dashboard and the dashboard's `NetworkPolicy`. The [installer README](https://github.com/opendatahub-io/openshell/blob/main/deploy/rhoai/README.md) covers prerequisites, reruns, upgrades and failures. Use this installer with the pinned 0.1.x charts and images in Step 9; the separate Getting Started guide currently installs 0.0.116.
+The gateway and the dashboard are installed by the OpenShell installer for OpenShift, `deploy/rhoai/install.py` in [`opendatahub-io/openshell`](https://github.com/opendatahub-io/openshell). One run installs two Helm releases into one namespace: `openshell` (the gateway) and `openshell-dashboard` (the dashboard behind oauth2-proxy). It creates the namespace when it is missing, a passthrough `Route` for the gateway, an edge `Route` for the dashboard and the dashboard's `NetworkPolicy`. The [installer README](https://github.com/opendatahub-io/openshell/blob/635292be5e7c2d57a97b545f33e9178814ab9f47/deploy/rhoai/README.md) covers prerequisites, reruns, upgrades and failures. Use this installer with the pinned 0.1.x charts and images in Step 9; the separate Getting Started guide currently installs 0.0.116.
 
 1. On the workstation you need `uv`, Helm, `kubectl`, `jq` and a kubeconfig context with the rights to install both charts. The cluster needs Agent Sandbox and a default StorageClass, as described in the installer README.
 2. Reserve two hostnames per namespace under the router's domain: one for the gateway and one for the dashboard. Nothing needs issuing: the gateway serves a certificate its chart generates, with the gateway hostname in it, and the dashboard `Route` uses the router's default certificate.
@@ -214,7 +214,10 @@ The gateway and the dashboard are installed by the OpenShell installer for OpenS
 ```shell
 git clone https://github.com/opendatahub-io/openshell.git
 cd openshell
+git checkout 635292be5e7c2d57a97b545f33e9178814ab9f47
 ```
+
+Use this commit, the one the guide was run with. The installer on `main` has since changed its configuration format: it refuses the `context` field in Step 9's JSON and asks for a PostgreSQL URI file unless SQLite is selected, so the JSON below fails `--check` there.
 
 ### Step 9: Install Gateway A and Dashboard A
 
@@ -395,7 +398,7 @@ The dashboard's workspace **Members** page does the same with the subject and th
 
 1. Sign in to Dashboard A as Mary. Confirm that the UI loads and reports a standard OpenShell user.
 2. Repeat Dashboard A and Gateway A tests as Cameron. Confirm that Cameron has a distinct subject but the same `users-a` authorization as Mary.
-3. Run `openshell whoami --output json` against `namespace-a` and verify the Keycloak issuer, `openshell-api-a` audience, and `users-a` role.
+3. Run `openshell whoami --output json` against `namespace-a` and verify the user's subject and the `users-a` role. `whoami` does not report the issuer or the audience; verify those in the token, as in Step 7: the Keycloak issuer in `iss` and `openshell-api-a` in `aud`.
 4. As Mary, create and delete a sandbox in her workspace.
 5. Attempt Dashboard B and Gateway B as Mary and Cameron. Confirm denial at the proxy role check or the gateway B audience and role checks.
 6. Repeat the positive tests for Joe against `namespace-b` and negative tests against `namespace-a`.
@@ -427,7 +430,7 @@ Inspect tokens only with approved local tooling or Keycloak's Evaluate view. Do 
 - Apply MFA, brute-force protection, session limits, audit events, and administrator separation appropriate for the organization.
 - Pin OpenShell, supervisor, dashboard, oauth2-proxy, and Helm chart versions and test their compatibility together.
 - Retain HTTPS between ingress and gateway. Disabling user mTLS must not disable server TLS.
-- Treat provider credentials and sandbox records as gateway-wide resources. OIDC subject identity does not create per-user record ownership.
+- Treat provider credentials and sandboxes as shared by every member of their workspace. OIDC subject identity does not create per-user ownership, and platform administrators reach every workspace. Use separate gateways where tenants need stronger isolation.
 - Remove a user's workspace memberships when you remove their Keycloak group. The membership is checked on every call; the role in a token that was already issued lasts until that token expires, at most 5 minutes plus the gateway's 60-second leeway with Keycloak's defaults.
 
 ## Troubleshooting
