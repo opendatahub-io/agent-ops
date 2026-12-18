@@ -446,6 +446,8 @@ const TABS = [
 function renderTabs(product, live) {
   const bar = el("div", "tab-bar");
   for (const tab of TABS) {
+    if (tab.id === "status" && !product.workflows?.length) continue;
+    if (tab.id === "releases" && !product.releaseRepo) continue;
     const btn = el("button", "tab-btn", tab.label);
     btn.id = `tab-${tab.id}`;
     btn.dataset.tab = tab.id;
@@ -1272,7 +1274,7 @@ function renderInstall(p, live) {
   }
   const lead = el("p", "section-lead");
   lead.append(
-    document.createTextNode("Start with the OpenShift walkthrough. For more info, see the "),
+    document.createTextNode("Start with the project's installation guide. For more info, see the "),
     tabLink("docs", "documentation"),
     document.createTextNode(" tab. For a full list of available images, see "),
     tabLink("images", "Container Images"),
