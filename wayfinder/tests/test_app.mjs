@@ -134,17 +134,19 @@ for (const failure of [false, true]) {
     assert.equal(descendants(roots["content-inner"]).find(n => n.textContent === "Get started →").href, guide);
     assert.equal(roots["sync-time"].textContent, "Loading status…");
     descendants(roots["content-inner"]).find(n => n.dataset.tab === "docs").listeners.click();
-    document.getElementById("tab-pane").querySelectorAll(".quick-nav-jump")[1].listeners.click();
+    const accessSection = "User authentication and access";
+    const accessShortcut = pane => pane.querySelectorAll(".quick-nav-jump").find(n => n.textContent === accessSection);
+    accessShortcut(document.getElementById("tab-pane")).listeners.click();
     const focusedBeforeRefresh = document.activeElement;
-    assert.equal(focusedBeforeRefresh.textContent, "NVIDIA OpenShell documentation");
+    assert.equal(focusedBeforeRefresh.textContent, accessSection);
     if (failure) reject(new Error("Status request timed out"));
     else resolve();
     await new Promise(setImmediate);
     const pane = document.getElementById("tab-pane");
     assert.match(pane.textContent, /Documentation/);
-    assert.equal(document.activeElement, pane.querySelectorAll(".docs-group-title")[1]);
+    assert.equal(document.activeElement, pane.querySelectorAll(".docs-group-title").find(n => n.textContent === accessSection));
     assert.notEqual(document.activeElement, focusedBeforeRefresh);
-    assert.equal(pane.querySelectorAll(".quick-nav-jump")[1].attributes["aria-current"], "location");
+    assert.equal(accessShortcut(pane).attributes["aria-current"], "location");
     assert.equal(descendants(roots["product-nav"]).filter(n => n.dataset.key).length, catalog.products.length);
     if (failure) {
       assert.equal(roots["sync-time"].textContent, "Status unavailable");
@@ -303,9 +305,9 @@ test("Dashboard and testing appears before the alternative sandboxes without a f
     "podman pull quay.io/aipcc/base-images/agentic/codex:0.167.0");
 });
 
-for (const [tab, groupClass, cardClass] of [
-  ["images", ".image-group", ".image-card"],
-  ["docs", ".docs-group", ".doc-card"],
+for (const [tab, groupClass, cardClass, groupCount] of [
+  ["images", ".image-group", ".image-card", 3],
+  ["docs", ".docs-group", ".doc-card", 4],
 ]) {
   test(`${tab} shortcuts scroll to and focus the corresponding visible groups`, async () => {
     const { document } = await boot();
@@ -314,7 +316,7 @@ for (const [tab, groupClass, cardClass] of [
     const groups = pane.querySelectorAll(groupClass);
     const shortcuts = pane.querySelectorAll(".quick-nav-jump");
     assert.equal(shortcuts.length, groups.length);
-    assert.equal(groups.length, 3);
+    assert.equal(groups.length, groupCount);
 
     for (const [index, group] of groups.entries()) {
       assert.equal(group.tagName, "section");
@@ -367,9 +369,9 @@ test("the documentation marker visits every section when headings stay low on a 
   context.window.innerHeight = 1400;
   const page = { scrollTop: 0, scrollHeight: 2050, clientHeight: 1400 };
   document.scrollingElement = page;
-  const headingOffsets = [450, 980, 1700];
+  const headingOffsets = [450, 980, 1310, 1700];
 
-  for (const [offset, expected] of [[0, 0], [450, 1], [650, 2], [450, 1], [0, 0]]) {
+  for (const [offset, expected] of [[0, 0], [400, 1], [550, 2], [650, 3], [550, 2], [400, 1], [0, 0]]) {
     page.scrollTop = context.window.scrollY = offset;
     groups.forEach((group, index) => { group.top = headingOffsets[index] - offset; });
     context.window.listeners.scroll();
@@ -387,27 +389,27 @@ test("clicking the NVIDIA shortcut keeps it active when the jump hits the page b
   const page = { scrollTop: 0, scrollHeight: 1750, clientHeight: 800 };
   document.scrollingElement = page;
 
+  const headingOffsets = [400, 800, 1065, 1450];
   function scrollTo(offset) {
     page.scrollTop = context.window.scrollY = offset;
-    groups[0].top = 400 - offset;
-    groups[1].top = 1065 - offset;
-    groups[2].top = 1450 - offset;
+    groups.forEach((group, index) => { group.top = headingOffsets[index] - offset; });
   }
 
-  groups[1].scrollIntoView = () => scrollTo(950);
-  shortcuts[1].listeners.click();
+  const nvidia = shortcuts.findIndex(node => node.textContent === "NVIDIA OpenShell documentation");
+  groups[nvidia].scrollIntoView = () => scrollTo(950);
+  shortcuts[nvidia].listeners.click();
   context.window.listeners.scroll();
-  assert.equal(current(), 1);
+  assert.equal(current(), nvidia);
 
   context.window.listeners.resize();
-  assert.equal(current(), 2);
+  assert.equal(current(), shortcuts.length - 1);
 
-  scrollTo(500);
+  scrollTo(350);
   context.window.listeners.scroll();
   assert.equal(current(), 0);
   scrollTo(950);
   context.window.listeners.scroll();
-  assert.equal(current(), 2);
+  assert.equal(current(), shortcuts.length - 1);
 });
 
 test("the SHA disclosure follows the selected tag and hides when a digest is unavailable", async () => {
@@ -488,6 +490,12 @@ test("documentation shows all grouped guides without pagination", async () => {
   assert.equal(section.querySelectorAll(".pager").length, 0);
   assert.equal(cards.find(card => card.textContent.includes("Architecture")).href,
     "https://docs.nvidia.com/openshell/latest/about/architecture");
+  const accessGuides = section.querySelectorAll(".docs-group")
+    .find(group => group.querySelectorAll(".docs-group-title")[0].textContent === "User authentication and access");
+  assert.deepEqual(accessGuides.querySelectorAll(".doc-card").map(card => card.href), [
+    "https://github.com/opendatahub-io/agent-ops/blob/main/guides/user-auth-keycloak.md",
+    "https://github.com/opendatahub-io/agent-ops/blob/main/guides/user-auth-workspaces.md",
+  ]);
   assert.match(section.textContent, /Agent Ops guides/);
   assert.match(section.textContent, /NVIDIA OpenShell documentation/);
   assert.match(section.textContent, /match your deployment/);
